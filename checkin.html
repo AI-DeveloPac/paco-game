@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>🎙️ Check-in de Voz</title>
+<title>Check-in diario</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -25,40 +25,48 @@
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 html,body{margin:0; padding:0; background:var(--bg); color:var(--ink); font-family:'Plus Jakarta Sans',sans-serif; min-height:100vh;}
-body{padding:env(safe-area-inset-top) 0 40px; max-width:600px; margin:0 auto;}
+body{padding:env(safe-area-inset-top) 0 max(16px, env(safe-area-inset-bottom)); max-width:600px; margin:0 auto;}
 h1,h2{font-family:'Fraunces',serif; font-weight:800; letter-spacing:-0.02em; margin:0;}
 button{font-family:inherit; cursor:pointer; border:none; background:none;}
 
 #setup{padding:32px 20px; display:none;}
 #setup.show{display:block;}
 #setup .card{background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:24px; box-shadow:var(--shadow);}
-#setup input{width:100%; padding:14px; border:1px solid var(--border); border-radius:10px; font-size:14px; font-family:monospace; margin:12px 0; background:#fff;}
+#setup input{width:100%; padding:14px; border:1px solid var(--border); border-radius:10px; font-size:16px; font-family:monospace; margin:12px 0; background:#fff;}
 #setup button.primary{width:100%; padding:16px; background:var(--ink); color:#fff; border-radius:10px; font-weight:700; font-size:16px;}
 #setup .hint{font-size:13px; color:var(--ink-soft); line-height:1.5;}
 
-header{padding:24px 20px 12px; text-align:center;}
-header h1{font-size:26px;}
+header{padding:20px 16px 14px; text-align:center;}
+header h1{font-size:28px;}
 header .sub{color:var(--ink-soft); font-size:14px; margin-top:4px;}
 
-main{padding:0 20px;}
+main{padding:0 10px;}
+#checkin-controls{display:grid; gap:14px; min-width:0; margin:0; padding:0; border:0;}
 
-.script-card{background:var(--script-bg); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:16px; box-shadow:var(--shadow); font-size:14px; line-height:1.5; color:var(--script-ink);}
-.script-card .label{font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:0.03em; margin-bottom:6px; display:block; color:var(--script-label);}
+.ratings{background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:10px 6px; box-shadow:var(--shadow);}
+.rating-row{display:grid; grid-template-columns:76px repeat(5,minmax(44px,1fr)); align-items:center; justify-items:center;}
+.rating-label{justify-self:start; padding-left:4px; font-size:13px; font-weight:700;}
+.rating-scale{color:var(--ink-soft); font-size:13px; font-weight:700;}
+.rating-dot{display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:50%;}
+.rating-dot::before{content:''; width:28px; height:28px; border:1px solid var(--accent); border-radius:50%;}
+.rating-dot[aria-pressed="true"]::before{background:var(--accent);}
 
-.bloque-pills{display:flex; gap:8px; margin-bottom:16px;}
-.bloque-pill{flex:1; padding:12px; border:1px solid var(--border); border-radius:12px; background:#fff; font-weight:700; text-align:center; color:var(--ink-soft); transition:all .15s;}
-.bloque-pill.active{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); box-shadow:var(--shadow-accent);}
+.sleep,.habits{display:grid; gap:8px;}
+.sleep{grid-template-columns:repeat(2,minmax(0,1fr));}
+.sleep label{display:grid; gap:5px; min-width:0; font-size:13px; font-weight:700;}
+.sleep input{width:100%; min-width:0; min-height:44px; padding:0 10px; border:1px solid var(--border); border-radius:12px; background:var(--bg-card); color:var(--ink); font:inherit; font-size:16px;}
+.habits{grid-template-columns:repeat(3,minmax(0,1fr));}
+.habit-chip{min-height:44px; padding:0 4px; border:1px solid var(--border); border-radius:24px; background:var(--bg-card); color:var(--ink); font-size:13px; font-weight:700;}
+.habit-chip[aria-pressed="true"]{border-color:var(--accent); background:var(--script-bg); color:var(--script-ink);}
 
-#texto-checkin{width:100%; min-height:160px; padding:14px; border:1px solid var(--border); border-radius:var(--radius); font-family:inherit; font-size:16px; background:var(--bg-card); resize:vertical;}
+#texto-checkin{width:100%; height:90px; padding:12px; border:1px solid var(--border); border-radius:var(--radius); font:inherit; font-size:16px; background:var(--bg-card); color:var(--ink); resize:vertical;}
 #texto-checkin::placeholder{color:var(--ink-soft);}
 #texto-checkin:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(13,148,136,0.15);}
 
-.mic-hint{font-size:12px; color:var(--ink-soft); margin-top:8px; text-align:center;}
-
-.save-btn{width:100%; padding:16px; background:var(--accent); color:var(--accent-ink); border-radius:var(--radius); font-weight:700; font-size:16px; box-shadow:var(--shadow-accent); margin-top:16px; transition:all .15s;}
+.save-btn{width:100%; padding:14px; min-height:44px; background:var(--accent); color:var(--accent-ink); border-radius:var(--radius); font-weight:700; font-size:16px; box-shadow:var(--shadow-accent); transition:all .15s;}
 .save-btn:active{transform:scale(0.98); box-shadow:0 2px 8px rgba(13,148,136,0.2);}
 
-.settings-link{display:block; text-align:center; margin-top:24px; color:var(--ink-soft); font-size:12px;}
+.settings-link{display:grid; place-items:center; width:max-content; min-height:44px; padding:0 12px; margin:4px auto 0; color:var(--ink-soft); font-size:12px;}
 
 #toast{position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:14px 22px; border-radius:30px; font-weight:600; opacity:0; transition:opacity .3s; pointer-events:none; z-index:1000; box-shadow:var(--shadow); max-width:80vw; text-align:center;}
 #toast.show{opacity:1;}
@@ -74,7 +82,7 @@ main{padding:0 20px;}
 
 <div id="setup">
   <div class="card">
-    <h1 style="font-size:24px; margin-bottom:10px;">🎙️ Check-in de Voz</h1>
+    <h1 style="font-size:24px; margin-bottom:10px;">Check-in diario</h1>
     <p class="hint" style="margin-bottom:18px;">Pega tu <strong>PAT de Airtable</strong> dedicado a la base Personal. Queda guardado solo en este dispositivo (localStorage). Nunca viaja a ningún servidor que no sea Airtable.</p>
     <input type="password" id="pat-input" placeholder="patXXXXXXXXXX..." autocomplete="off">
     <button class="primary" onclick="savePAT()">🚀 Empezar</button>
@@ -84,38 +92,64 @@ main{padding:0 20px;}
 
 <div id="app" style="display:none;">
   <header>
-    <h1>🎙️ Check-in de Voz</h1>
+    <h1>Check-in diario</h1>
     <div class="sub" id="fecha-hoy">—</div>
   </header>
 
   <main>
-    <div class="script-card">
-      <span class="label">Script guía — lee y luego dicta</span>
-      Del 1 al 5: ¿cómo está tu energía, tu foco y tu creatividad? ¿Dormiste bien? ¿hiciste ejercicio? ¿comiste pesado? ¿cumpliste tus hábitos hoy? Cuenta cualquier cosa notable de este bloque.
-    </div>
+    <form id="checkin-form">
+      <fieldset id="checkin-controls" aria-label="Check-in diario">
+        <div class="ratings" role="group" aria-label="Calificaciones">
+          <div class="rating-row rating-scale" aria-hidden="true">
+            <span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+          </div>
+          <div class="rating-row" data-field="Energia" role="group" aria-labelledby="energia-label">
+            <span class="rating-label" id="energia-label">Energía</span>
+          </div>
+          <div class="rating-row" data-field="Foco" role="group" aria-labelledby="foco-label">
+            <span class="rating-label" id="foco-label">Foco</span>
+          </div>
+          <div class="rating-row" data-field="Creatividad" role="group" aria-labelledby="creatividad-label">
+            <span class="rating-label" id="creatividad-label">Creatividad</span>
+          </div>
+        </div>
 
-    <div class="bloque-pills">
-      <button class="bloque-pill" id="pill-mediodia" onclick="selectBloque('Mediodía')">☀️ Mediodía</button>
-      <button class="bloque-pill" id="pill-noche" onclick="selectBloque('Noche')">🌙 Noche</button>
-    </div>
+        <div class="sleep" role="group" aria-label="Sueño">
+          <label>Me dormí <input type="time" name="Hora_Dormir"></label>
+          <label>Desperté <input type="time" name="Hora_Despertar"></label>
+        </div>
 
-    <textarea id="texto-checkin" placeholder="🎤 Toca el micrófono del teclado y habla — di todo junto, siguiendo el script de arriba."></textarea>
-    <div class="mic-hint">Usa el ícono de micrófono del teclado de iOS para dictar.</div>
+        <div class="habits" role="group" aria-label="Hábitos">
+          <button type="button" class="habit-chip" aria-pressed="false">Ejercicio</button>
+          <button type="button" class="habit-chip" aria-pressed="false">Respiraciones</button>
+          <button type="button" class="habit-chip" aria-pressed="false">Meditación</button>
+        </div>
 
-    <button class="save-btn" onclick="guardarCheckin()">💾 Guardar check-in</button>
+        <textarea id="texto-checkin" aria-label="Nota opcional" placeholder="Algo notable (opcional) — puedes dictar"></textarea>
+        <button type="submit" class="save-btn">💾 Guardar check-in</button>
+      </fieldset>
+    </form>
 
     <a class="settings-link" href="#" onclick="openSettings(); return false;">⚙️ Opciones</a>
   </main>
 </div>
 
-<div id="toast"></div>
+<div id="toast" role="status"></div>
 
 <script>
 const BASE_ID = 'appKJCQWXan27Wfwy';
 const TABLE = 'Checkin-Voz';
+const DRAFT_KEY = 'checkin_draft';
+const SAVED_DAY_KEY = 'checkin_saved_day';
+const form = document.getElementById('checkin-form');
+const controls = document.getElementById('checkin-controls');
+const note = document.getElementById('texto-checkin');
+const sleepInputs = [...form.querySelectorAll('input[type="time"]')];
+const habitChips = [...form.querySelectorAll('.habit-chip')];
+const ratingRows = [...form.querySelectorAll('.rating-row[data-field]')];
 
 let PAT = localStorage.getItem('checkin_pat') || '';
-let BLOQUE_SELECCIONADO = sugerirBloque();
+let habitsTouched = false;
 
 function sugerirBloque(){
   return new Date().getHours() < 16 ? 'Mediodía' : 'Noche';
@@ -168,34 +202,107 @@ function openSettings(){
   }
 }
 
-function selectBloque(bloque){
-  BLOQUE_SELECCIONADO = bloque;
-  renderBloque();
-}
-function renderBloque(){
-  document.getElementById('pill-mediodia').classList.toggle('active', BLOQUE_SELECCIONADO === 'Mediodía');
-  document.getElementById('pill-noche').classList.toggle('active', BLOQUE_SELECCIONADO === 'Noche');
+function getDraft(){
+  const ratings = {};
+  for(const row of ratingRows){
+    const selected = row.querySelector('button[aria-pressed="true"]');
+    if(selected) ratings[row.dataset.field] = Number(selected.value);
+  }
+  return {
+    ratings,
+    sleep: Object.fromEntries(sleepInputs.map(input=>[input.name, input.value])),
+    habits: habitsTouched ? habitChips.map(chip=>chip.getAttribute('aria-pressed') === 'true') : null,
+    note: note.value
+  };
 }
 
-async function guardarCheckin(){
-  const texto = document.getElementById('texto-checkin').value.trim();
-  if(!texto){
-    toast('⚠️ Escribe o dicta algo primero');
+function saveDraft(){
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(getDraft()));
+}
+
+function renderDraft(draft){
+  for(const row of ratingRows){
+    for(const button of row.querySelectorAll('button')){
+      button.setAttribute('aria-pressed', Number(button.value) === draft?.ratings?.[row.dataset.field]);
+    }
+  }
+  for(const input of sleepInputs) input.value = draft?.sleep?.[input.name] ?? '';
+  habitsTouched = Array.isArray(draft?.habits);
+  habitChips.forEach((chip, index)=>{
+    chip.setAttribute('aria-pressed', draft?.habits?.[index] === true);
+  });
+  note.value = draft?.note ?? '';
+}
+
+for(const row of ratingRows){
+  const label = row.querySelector('.rating-label').textContent;
+  for(let value = 1; value <= 5; value++){
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'rating-dot';
+    button.value = value;
+    button.setAttribute('aria-label', `${label} ${value}`);
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', ()=>{
+      const previous = row.querySelector('button[aria-pressed="true"]');
+      if(previous) previous.setAttribute('aria-pressed', 'false');
+      if(previous !== button) button.setAttribute('aria-pressed', 'true');
+      saveDraft();
+    });
+    row.append(button);
+  }
+}
+for(const chip of habitChips){
+  chip.addEventListener('click', ()=>{
+    chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'false');
+    habitsTouched = true;
+    saveDraft();
+  });
+}
+form.addEventListener('input', saveDraft);
+form.addEventListener('submit', guardarCheckin);
+
+async function guardarCheckin(event){
+  event.preventDefault();
+  if(controls.disabled) return;
+
+  const now = new Date();
+  const day = now.toDateString();
+  if(localStorage.getItem(SAVED_DAY_KEY) === day &&
+     !confirm('Ya guardaste el check-in de hoy. ¿Guardar otro (por ejemplo, para completar algo)?')){
     return;
   }
+
+  const draft = getDraft();
+  const fields = {Fecha_Hora: now.toISOString(), Bloque: sugerirBloque(), ...draft.ratings};
+  for(const [name, time] of Object.entries(draft.sleep)){
+    if(time) fields[name] = time;
+  }
+  const texto = draft.note.trim();
+  if(texto) fields.Texto_Crudo = texto;
+  if(!Object.keys(draft.ratings).length && !Object.values(draft.sleep).some(Boolean) && !texto){
+    toast('⚠️ Toca una calificación, elige una hora o escribe una nota');
+    return;
+  }
+  if(draft.habits){
+    fields.Habitos_Cumplidos = habitChips.map((chip, index)=>
+      `${chip.textContent}: ${draft.habits[index] ? 'sí' : 'no'}`
+    ).join(' · ');
+  }
+  fields.Estructurado = !texto;
+
+  controls.disabled = true;
   showLoader(true);
   try{
-    await airtablePost(TABLE, {
-      Fecha_Hora: new Date().toISOString(),
-      Bloque: BLOQUE_SELECCIONADO,
-      Texto_Crudo: texto,
-      Estructurado: false
-    });
-    document.getElementById('texto-checkin').value = '';
+    await airtablePost(TABLE, fields);
+    localStorage.setItem(SAVED_DAY_KEY, day);
+    localStorage.removeItem(DRAFT_KEY);
+    renderDraft(null);
     toast('💾 ¡Check-in guardado!');
   } catch(e){
-    alert('Error al guardar: ' + e.message + '\n\nTu texto no se perdió, sigue en el cuadro. Intenta de nuevo.');
+    alert('Error al guardar: ' + e.message + '\n\nSe conservó lo que capturaste. Intenta de nuevo.');
   } finally {
+    controls.disabled = false;
     showLoader(false);
   }
 }
@@ -203,7 +310,13 @@ async function guardarCheckin(){
 function init(){
   document.getElementById('app').style.display = 'block';
   document.getElementById('fecha-hoy').textContent = fmtFechaHoy();
-  renderBloque();
+  let draft;
+  try{
+    draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+  } catch{
+    localStorage.removeItem(DRAFT_KEY);
+  }
+  renderDraft(draft);
 }
 
 window.addEventListener('DOMContentLoaded', ()=>{
