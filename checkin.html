@@ -53,11 +53,21 @@ main{padding:0 10px;}
 
 .sleep,.habits{display:grid; gap:8px;}
 .sleep{grid-template-columns:repeat(2,minmax(0,1fr));}
-.sleep label{display:grid; gap:5px; min-width:0; font-size:13px; font-weight:700;}
-.sleep input{width:100%; min-width:0; min-height:44px; padding:0 10px; border:1px solid var(--border); border-radius:12px; background:var(--bg-card); color:var(--ink); font:inherit; font-size:16px;}
+.sleep-time{display:flex; align-items:center; justify-content:center; gap:2px; white-space:nowrap;}
+.sleep-label{font-size:12px; font-weight:700;}
+.sleep-time select{
+  -webkit-appearance:none; appearance:none; flex:0 0 44px; width:44px; min-height:44px; padding:0 12px 0 4px;
+  border:1px solid var(--border); border-radius:10px; color:var(--ink); font:inherit; font-size:16px;
+  background:linear-gradient(45deg,transparent 50%,var(--ink-soft) 50%) right 7px center / 3px 3px no-repeat,
+             linear-gradient(135deg,var(--ink-soft) 50%,transparent 50%) right 4px center / 3px 3px no-repeat var(--bg-card);
+}
+.sleep-period{flex:0 0 18px; font-size:10px; color:var(--ink-soft);}
 .habits{grid-template-columns:repeat(3,minmax(0,1fr));}
 .habit-chip{min-height:44px; padding:0 4px; border:1px solid var(--border); border-radius:24px; background:var(--bg-card); color:var(--ink); font-size:13px; font-weight:700;}
-.habit-chip[aria-pressed="true"]{border-color:var(--accent); background:var(--script-bg); color:var(--script-ink);}
+.habit-chip[aria-pressed="true"]{border-color:#86c49b; background:#e8f7ed; color:#185c37;}
+.habit-chip[aria-pressed="true"] .habit-check::before{content:'✓'; color:#168043; margin-right:4px;}
+#habit-confetti{position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:900;}
+.confetti-particle{position:absolute; width:6px; height:6px; border-radius:2px;}
 
 #texto-checkin{width:100%; height:90px; padding:12px; border:1px solid var(--border); border-radius:var(--radius); font:inherit; font-size:16px; background:var(--bg-card); color:var(--ink); resize:vertical;}
 #texto-checkin::placeholder{color:var(--ink-soft);}
@@ -115,14 +125,26 @@ main{padding:0 10px;}
         </div>
 
         <div class="sleep" role="group" aria-label="Sueño">
-          <label>Me dormí <input type="time" name="Hora_Dormir"></label>
-          <label>Desperté <input type="time" name="Hora_Despertar"></label>
+          <div class="sleep-time" data-field="Hora_Dormir">
+            <span class="sleep-label">Me dormí</span>
+            <select class="sleep-hour" aria-label="Me dormí, hora"><option value="">—</option></select>
+            <span aria-hidden="true">:</span>
+            <select class="sleep-minute" aria-label="Me dormí, minutos"><option value="">—</option></select>
+            <span class="sleep-period"></span>
+          </div>
+          <div class="sleep-time" data-field="Hora_Despertar">
+            <span class="sleep-label">Desperté</span>
+            <select class="sleep-hour" aria-label="Desperté, hora"><option value="">—</option></select>
+            <span aria-hidden="true">:</span>
+            <select class="sleep-minute" aria-label="Desperté, minutos"><option value="">—</option></select>
+            <span class="sleep-period"></span>
+          </div>
         </div>
 
         <div class="habits" role="group" aria-label="Hábitos">
-          <button type="button" class="habit-chip" aria-pressed="false">Ejercicio</button>
-          <button type="button" class="habit-chip" aria-pressed="false">Respiraciones</button>
-          <button type="button" class="habit-chip" aria-pressed="false">Meditación</button>
+          <button type="button" class="habit-chip" aria-pressed="false"><span class="habit-check" aria-hidden="true"></span>Ejercicio</button>
+          <button type="button" class="habit-chip" aria-pressed="false"><span class="habit-check" aria-hidden="true"></span>Respiraciones</button>
+          <button type="button" class="habit-chip" aria-pressed="false"><span class="habit-check" aria-hidden="true"></span>Meditación</button>
         </div>
 
         <textarea id="texto-checkin" aria-label="Nota opcional" placeholder="Algo notable (opcional) — puedes dictar"></textarea>
@@ -135,6 +157,7 @@ main{padding:0 10px;}
 </div>
 
 <div id="toast" role="status"></div>
+<div id="habit-confetti" aria-hidden="true"></div>
 
 <script>
 const BASE_ID = 'appKJCQWXan27Wfwy';
@@ -144,8 +167,18 @@ const SAVED_DAY_KEY = 'checkin_saved_day';
 const form = document.getElementById('checkin-form');
 const controls = document.getElementById('checkin-controls');
 const note = document.getElementById('texto-checkin');
-const sleepInputs = [...form.querySelectorAll('input[type="time"]')];
+const sleepHours = ['10','11','12','1','2','3','4','5','6','7','8','9'];
+const sleepMinutes = ['00','15','30','45'];
+const sleepPmHours = {Hora_Dormir:['10','11'], Hora_Despertar:['12','1','2','3','4']};
+const sleepFields = [...form.querySelectorAll('.sleep-time')].map(group=>({
+  name: group.dataset.field,
+  hour: group.querySelector('.sleep-hour'),
+  minute: group.querySelector('.sleep-minute'),
+  period: group.querySelector('.sleep-period')
+}));
 const habitChips = [...form.querySelectorAll('.habit-chip')];
+const confetti = document.getElementById('habit-confetti');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const ratingRows = [...form.querySelectorAll('.rating-row[data-field]')];
 
 let PAT = localStorage.getItem('checkin_pat') || '';
@@ -202,6 +235,35 @@ function openSettings(){
   }
 }
 
+function sleepTime24(field, {hour, minute}){
+  if(!hour) return '';
+  const hour24 = Number(hour) % 12 + (sleepPmHours[field].includes(hour) ? 12 : 0);
+  return `${String(hour24).padStart(2,'0')}:${minute || '00'}`;
+}
+
+function updateSleepPeriod({name, hour, period}){
+  period.textContent = hour.value ? (sleepPmHours[name].includes(hour.value) ? 'pm' : 'am') : '';
+}
+
+function restoreSleepField(field, saved){
+  if(typeof saved === 'string'){
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(saved);
+    saved = match ? {hour:String(Number(match[1]) % 12 || 12), minute:match[2]} : null;
+    if(saved && (!sleepMinutes.includes(saved.minute) || sleepTime24(field.name, saved) !== match[0])){
+      saved = null;
+    }
+  }
+  field.hour.value = sleepHours.includes(saved?.hour) ? saved.hour : '';
+  field.minute.value = sleepMinutes.includes(saved?.minute) ? saved.minute : '';
+  updateSleepPeriod(field);
+}
+
+for(const field of sleepFields){
+  for(const hour of sleepHours) field.hour.add(new Option(hour, hour));
+  for(const minute of sleepMinutes) field.minute.add(new Option(minute, minute));
+  field.hour.addEventListener('change', ()=>updateSleepPeriod(field));
+}
+
 function getDraft(){
   const ratings = {};
   for(const row of ratingRows){
@@ -210,7 +272,9 @@ function getDraft(){
   }
   return {
     ratings,
-    sleep: Object.fromEntries(sleepInputs.map(input=>[input.name, input.value])),
+    sleep: Object.fromEntries(sleepFields.map(({name, hour, minute})=>
+      [name, {hour:hour.value, minute:minute.value}]
+    )),
     habits: habitsTouched ? habitChips.map(chip=>chip.getAttribute('aria-pressed') === 'true') : null,
     note: note.value
   };
@@ -226,7 +290,7 @@ function renderDraft(draft){
       button.setAttribute('aria-pressed', Number(button.value) === draft?.ratings?.[row.dataset.field]);
     }
   }
-  for(const input of sleepInputs) input.value = draft?.sleep?.[input.name] ?? '';
+  for(const field of sleepFields) restoreSleepField(field, draft?.sleep?.[field.name]);
   habitsTouched = Array.isArray(draft?.habits);
   habitChips.forEach((chip, index)=>{
     chip.setAttribute('aria-pressed', draft?.habits?.[index] === true);
@@ -252,14 +316,51 @@ for(const row of ratingRows){
     row.append(button);
   }
 }
+function celebrateHabit(chip){
+  if(reducedMotion.matches) return;
+
+  const rect = chip.getBoundingClientRect();
+  chip.animate([
+    {transform:'scale(1)'},
+    {transform:'scale(1.08)', offset:0.4},
+    {transform:'scale(1)'}
+  ], {duration:240, easing:'ease-out'});
+
+  const colors = ['#22a960','#0d9488','#efac32','#ed6683','#7866d2'];
+  const count = 14;
+  for(let i = 0; i < count; i++){
+    const angle = i * 2 * Math.PI / count;
+    const distance = 42 + Math.random() * 30;
+    const x = Math.cos(angle) * distance;
+    const y = Math.sin(angle) * distance;
+    const particle = document.createElement('span');
+    particle.className = 'confetti-particle';
+    particle.style.left = `${rect.x + rect.width / 2}px`;
+    particle.style.top = `${rect.y + rect.height / 2}px`;
+    particle.style.backgroundColor = colors[i % colors.length];
+    confetti.append(particle);
+
+    const animation = particle.animate([
+      {transform:'translate(-50%,-50%) scale(0.5)', opacity:1},
+      {transform:`translate(${x}px,${y}px) rotate(${i * 23}deg)`, opacity:1, offset:0.65},
+      {transform:`translate(${x * 1.15}px,${y + 22}px) rotate(${i * 35}deg) scale(0.5)`, opacity:0}
+    ], {duration:620 + (i % 4) * 40, easing:'ease-out'});
+    const removeParticle = ()=>particle.remove();
+    animation.finished.then(removeParticle, removeParticle);
+  }
+}
+
 for(const chip of habitChips){
   chip.addEventListener('click', ()=>{
-    chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'false');
+    const activated = chip.getAttribute('aria-pressed') === 'false';
+    chip.setAttribute('aria-pressed', activated);
+    if(activated) celebrateHabit(chip);
     habitsTouched = true;
     saveDraft();
   });
 }
-form.addEventListener('input', saveDraft);
+note.addEventListener('input', saveDraft);
+form.querySelector('.sleep').addEventListener('change', saveDraft);
 form.addEventListener('submit', guardarCheckin);
 
 async function guardarCheckin(event){
@@ -275,12 +376,13 @@ async function guardarCheckin(event){
 
   const draft = getDraft();
   const fields = {Fecha_Hora: now.toISOString(), Bloque: sugerirBloque(), ...draft.ratings};
-  for(const [name, time] of Object.entries(draft.sleep)){
+  for(const [name, selection] of Object.entries(draft.sleep)){
+    const time = sleepTime24(name, selection);
     if(time) fields[name] = time;
   }
   const texto = draft.note.trim();
   if(texto) fields.Texto_Crudo = texto;
-  if(!Object.keys(draft.ratings).length && !Object.values(draft.sleep).some(Boolean) && !texto){
+  if(!Object.keys(draft.ratings).length && !Object.values(draft.sleep).some(({hour})=>hour) && !texto){
     toast('⚠️ Toca una calificación, elige una hora o escribe una nota');
     return;
   }
