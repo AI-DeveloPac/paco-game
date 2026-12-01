@@ -1,0 +1,18 @@
+# Config de Codex a nivel de proyecto.
+# Solo se carga si Codex confía en el proyecto (`codex` pregunta la primera vez).
+# Las flags de CLI (--model / --effort) tienen prioridad sobre este fichero.
+
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[shell_environment_policy]
+# false = filtra automáticamente variables cuyo nombre contenga KEY, SECRET o TOKEN
+ignore_default_excludes = false
+
+[windows]
+# 'elevated' es lo recomendado por OpenAI en Windows nativo.
+# Si la elevación no está disponible, usar 'unelevated'.
+sandbox = "elevated"
